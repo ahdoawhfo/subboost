@@ -14,12 +14,14 @@ import {
 import {
   detachSourceNodesFromState,
   mergeParsedSourceNodes,
+  orderNodesBySources,
   prepareSourceParsedNodes,
 } from "@subboost/core/subscription/source-node-refresh";
 import { ORIGIN_NAME_KEY, SOURCE_IDS_KEY } from "@subboost/core/subscription/node-source-state";
 import type { ParsedNode } from "@subboost/core/types/node";
 import { YamlHighlight } from "@subboost/ui/product/preview/diff-highlight";
 import { createNodeActions } from "@subboost/ui/store/config-store/actions/node-actions";
+import { createSettingsActions } from "@subboost/ui/store/config-store/actions/settings-actions";
 import { createProxyGroupActions } from "@subboost/ui/store/config-store/actions/proxy-group-actions";
 import { initialState } from "@subboost/ui/store/config-store/definitions";
 import { PagePager } from "@subboost/ui/components/ui/page-pager";
@@ -123,10 +125,57 @@ function createNodeHarness(overrides: Record<string, unknown> = {}) {
   };
 
   const actions = createNodeActions(set, () => state, setAndGenerateConfig);
-  return { actions, getState: () => state };
+  const settings = createSettingsActions(set, () => state, setAndGenerateConfig);
+  return { actions, settings, getState: () => state };
 }
 
 describe("public generator and refresh branch coverage", () => {
+  it("groups sources on enable and restores both manual ordering controls on disable", () => {
+    const { actions, settings, getState } = createNodeHarness({
+      sources: [{ id: "z" }, { id: "a" }],
+      nodes: [
+        ssNode("Manual"),
+        ssNode("Second", { [SOURCE_IDS_KEY]: ["a"] }),
+        ssNode("First", { [SOURCE_IDS_KEY]: ["z"] }),
+      ],
+    });
+    const names = () => getState().nodes.map((node: ParsedNode) => node.name);
+    settings.setFollowSourceNodeOrder(true);
+    expect(names()).toEqual(["First", "Second", "Manual"]);
+    actions.moveNode("First", "down");
+    actions.setNodeOrder("Manual", 1);
+    expect(names()).toEqual(["First", "Second", "Manual"]);
+    settings.setFollowSourceNodeOrder(false);
+    expect(names()).toEqual(["First", "Second", "Manual"]);
+    actions.moveNode("First", "down");
+    actions.setNodeOrder("Manual", 1);
+    expect(names()).toEqual(["Manual", "Second", "First"]);
+  });
+
+  it("keeps the first occurrence of duplicate sources and nodes, then cached and unowned entries", () => {
+    const cached = ssNode("Cached", { [SOURCE_IDS_KEY]: ["a"] });
+    const gone = ssNode("Gone", { [SOURCE_IDS_KEY]: ["removed"] });
+    const shared = ssNode("Shared", { [SOURCE_IDS_KEY]: ["b", "a"] });
+    const fresh = ssNode("Fresh", { [SOURCE_IDS_KEY]: ["a"] });
+    const other = ssNode("Other", { [SOURCE_IDS_KEY]: ["b"] });
+    const empty = ssNode("", { [SOURCE_IDS_KEY]: ["a"] });
+    const ordered = orderNodesBySources(
+      [gone, other, cached, shared, fresh, empty],
+      ["a", "b", "a"],
+      { id: "a", nodes: [fresh, shared, fresh] }
+    );
+    expect(ordered).toEqual([fresh, shared, cached, empty, other, gone]);
+  });
+
+  it("keeps distinct manual aliases when two cached sources have the same display name", () => {
+    const result = mergeParsedSourceNodes(
+      [ssNode("Alias", { [SOURCE_IDS_KEY]: ["a"] }), ssNode("Alias", { [SOURCE_IDS_KEY]: ["b"], port: 9000 })],
+      [], [], { sourceId: "c", sourceOrder: ["b", "a", "c"] }
+    );
+    expect(result.nodes.map((node) => node.name)).toEqual(["Alias (2)", "Alias"]);
+    expect(result.renameMap.get("Alias")).toBe("Alias (2)");
+  });
+
   it("refreshes source nodes across blank origins, duplicate ownership, and smart matching", () => {
     const prepared = prepareSourceParsedNodes(
       [
