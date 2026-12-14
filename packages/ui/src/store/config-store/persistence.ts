@@ -94,6 +94,7 @@ export function normalizePersistedConfigState(
       ? { proxyGroupAdvancedModeEnabled: state.proxyGroupAdvancedModeEnabled }
       : {}),
     nodeNameFilter: normalizeNodeNameFilterConfig(state.nodeNameFilter),
+    followSourceNodeOrder: state.followSourceNodeOrder === true,
     cnIpNoResolve: typeof state.cnIpNoResolve === "boolean" ? state.cnIpNoResolve : true,
     experimentalCnUseCnRuleSet:
       typeof state.experimentalCnUseCnRuleSet === "boolean" ? state.experimentalCnUseCnRuleSet : true,
@@ -114,6 +115,7 @@ export function partializeConfigState(state: ConfigState): Partial<ConfigState> 
     ruleProviderBaseUrl: state.ruleProviderBaseUrl,
     proxyGroupAdvancedModeEnabled: state.proxyGroupAdvancedModeEnabled,
     nodeNameFilter: normalizeNodeNameFilterConfig(state.nodeNameFilter),
+    followSourceNodeOrder: state.followSourceNodeOrder === true,
     cnIpNoResolve: state.cnIpNoResolve,
     experimentalCnUseCnRuleSet: state.experimentalCnUseCnRuleSet,
   };

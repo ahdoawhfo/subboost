@@ -255,6 +255,7 @@ describe("useEditingSubscriptionLoader", () => {
               cnIpNoResolve: false,
               experimentalCnUseCnRuleSet: true,
               smartNodeMatchingEnabled: false,
+              followSourceNodeOrder: true,
               nodeNameFilter: {
                 enabled: true,
                 excludeRegexes: ["^Remote$"],
@@ -310,6 +311,7 @@ describe("useEditingSubscriptionLoader", () => {
       proxyGroupOrder: ["module:ai"],
       listenerPorts: { Remote: 41000 },
       appliedTemplateId: "template-1",
+      followSourceNodeOrder: true,
       nodeNameFilter: {
         enabled: true,
         excludeRegexes: ["^Remote$"],

@@ -111,6 +111,7 @@ function hasMeaningfulConfig(state: ConfigState): boolean {
   return (
     state.sources.some((source) => source.content.trim()) ||
     state.nodes.length > 0 ||
+    state.followSourceNodeOrder ||
     state.nodeNameFilter.enabled ||
     state.nodeNameFilter.excludeRegexes.length > 0 ||
     (state.nodeNameFilter.includeRegexes?.length ?? 0) > 0 ||
@@ -150,6 +151,7 @@ function buildHandoffState(state: ConfigState): Partial<ConfigState> {
     sources: sourceArray(state.sources) ?? [],
     nodes: state.nodes,
     nodeNameFilter: normalizeNodeNameFilterConfig(state.nodeNameFilter),
+    followSourceNodeOrder: state.followSourceNodeOrder === true,
     deletedNodeNames: state.deletedNodeNames,
     deletedNodes: state.deletedNodes,
     template: state.template,
@@ -190,6 +192,7 @@ function normalizeHandoffState(raw: unknown): Partial<ConfigState> | null {
   const nodes = objectArray<ConfigState["nodes"][number]>(raw.nodes);
   if (nodes) out.nodes = nodes;
   out.nodeNameFilter = normalizeNodeNameFilterConfig(raw.nodeNameFilter);
+  out.followSourceNodeOrder = raw.followSourceNodeOrder === true;
   const deletedNodeNames = stringArray(raw.deletedNodeNames);
   if (deletedNodeNames) out.deletedNodeNames = deletedNodeNames;
   const deletedNodes = objectArray<ConfigState["deletedNodes"][number]>(raw.deletedNodes);

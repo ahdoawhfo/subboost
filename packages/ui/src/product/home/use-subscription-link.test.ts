@@ -112,6 +112,7 @@ describe("useSubscriptionLink", () => {
       proxyGroupAdvancedModeEnabled: true,
       proxyGroupOrder: ["select", "auto"],
       nodeNameFilter: { enabled: false, excludeRegexes: [] },
+      followSourceNodeOrder: true,
       groupListeners: [{ id: "gl-1", target: { kind: "module", id: "auto" }, port: 7891 }],
     };
     originalWindow = globalThis.window;
@@ -280,6 +281,7 @@ describe("useSubscriptionLink", () => {
             groupListeners: [{ id: "gl-1", target: { kind: "module", id: "auto" }, port: 7891 }],
             proxyGroupOrder: ["select", "auto"],
             nodeNameFilter: { enabled: false, excludeRegexes: [] },
+            followSourceNodeOrder: true,
           }),
         }),
       })

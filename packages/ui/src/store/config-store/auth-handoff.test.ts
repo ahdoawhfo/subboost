@@ -256,6 +256,7 @@ describe("auth config handoff", () => {
         createdAt: 1_700_000_000_000,
         state: {
           sources: [{ id: "bad", type: "bad", content: "x" }],
+          followSourceNodeOrder: true,
           nodes: [{ name: "Node" }, "bad"],
           nodeNameFilter: {
             enabled: true,
@@ -303,6 +304,7 @@ describe("auth config handoff", () => {
 
     expect(consumed).toEqual({
       nodeNameFilter: { enabled: false, excludeRegexes: [] },
+      followSourceNodeOrder: true,
       sharedHealthChecks: false,
       deletedNodeNames: ["Gone"],
       deletedNodes: [{ originName: "Gone" }],
@@ -368,6 +370,7 @@ describe("auth config handoff", () => {
 
     expect(consumed).toEqual({
       sources: [{ id: "source-1", type: "url", content: "https://example.com/sub" }],
+      followSourceNodeOrder: false,
       sharedHealthChecks: false,
       nodeNameFilter: { enabled: false, excludeRegexes: [] },
     });

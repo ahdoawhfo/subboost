@@ -45,6 +45,7 @@ export function NodeManagementNodeList({
   orderDrafts,
   setOrderDrafts,
   nodeIndexByName,
+  orderingDisabled = false,
   setNodeOrder,
   moveNode,
   isListenerPortVisible,
@@ -72,6 +73,7 @@ export function NodeManagementNodeList({
   orderDrafts: Record<string, string>;
   setOrderDrafts: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   nodeIndexByName: Map<string, number>;
+  orderingDisabled?: boolean;
   setNodeOrder: (nodeName: string, order: number) => void;
   moveNode: (nodeName: string, direction: "up" | "down") => void;
   isListenerPortVisible: boolean;
@@ -272,6 +274,7 @@ export function NodeManagementNodeList({
                             }}
                             inputMode="numeric"
                             title="排序位置（1=最前）"
+                            disabled={orderingDisabled}
                             className="h-6 w-10 text-[10px] bg-ink/10 border-ink/10 text-center px-1"
                           />
                           <div className="flex flex-col">
@@ -279,7 +282,7 @@ export function NodeManagementNodeList({
                               label="上移节点"
                               variant="ghost"
                               onClick={() => moveNode(node.name, "up")}
-                              disabled={(nodeIndexByName.get(node.name) ?? 0) <= 0}
+                              disabled={orderingDisabled || (nodeIndexByName.get(node.name) ?? 0) <= 0}
                               className="h-3 w-4 flex items-center justify-center text-fg-30 hover:text-indigo-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                             >
                               <ChevronUp className="h-2.5 w-2.5" />
@@ -288,7 +291,7 @@ export function NodeManagementNodeList({
                               label="下移节点"
                               variant="ghost"
                               onClick={() => moveNode(node.name, "down")}
-                              disabled={(nodeIndexByName.get(node.name) ?? 0) >= nodes.length - 1}
+                              disabled={orderingDisabled || (nodeIndexByName.get(node.name) ?? 0) >= nodes.length - 1}
                               className="h-3 w-4 flex items-center justify-center text-fg-30 hover:text-indigo-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                             >
                               <ChevronDown className="h-2.5 w-2.5" />

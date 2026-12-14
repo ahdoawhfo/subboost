@@ -1,5 +1,6 @@
 import type { ConfigActions } from "../definitions";
 import { parseNodeNameFilterConfig } from "@subboost/core/subscription/node-name-filter";
+import { orderNodesBySources } from "@subboost/core/subscription/source-node-refresh";
 import type { GetState, SetAndGenerateConfig, SetState } from "../store-types";
 
 type SettingsActions = Pick<
@@ -12,6 +13,7 @@ type SettingsActions = Pick<
   | "setSharedHealthChecks"
   | "setRuleProviderBaseUrl"
   | "setNodeNameFilter"
+  | "setFollowSourceNodeOrder"
   | "setProxyGroupAdvancedModeEnabled"
   | "setCnIpNoResolve"
   | "setExperimentalCnUseCnRuleSet"
@@ -54,6 +56,15 @@ export function createSettingsActions(
     setNodeNameFilter: (config) => {
       setAndGenerateConfig(() => ({
         nodeNameFilter: parseNodeNameFilterConfig(config),
+      }));
+    },
+
+    setFollowSourceNodeOrder: (enabled: boolean) => {
+      setAndGenerateConfig((state) => ({
+        followSourceNodeOrder: enabled === true,
+        nodes: enabled === true
+          ? orderNodesBySources(state.nodes, state.sources.map((source) => source.id))
+          : state.nodes,
       }));
     },
 

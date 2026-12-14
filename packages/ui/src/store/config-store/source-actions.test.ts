@@ -33,6 +33,25 @@ function deferred<T>() {
 describe("createSourceActions", () => {
   beforeEach(resetSourceActionMocks);
 
+  it("follows source ordering when refreshing only one source in the editor", async () => {
+    const { actions, getState } = createHarness({
+      followSourceNodeOrder: true,
+      sources: [source({ id: "10", type: "yaml", content: "first" }), source({ id: "2", type: "yaml", content: "second" })],
+      nodes: [
+        node("B2", { _originName: "B2", _sourceIds: ["2"] }),
+        node("A2", { _originName: "A2", _sourceIds: ["10"] }),
+        node("A1", { _originName: "A1", _sourceIds: ["10"] }),
+        node("B1", { _originName: "B1", _sourceIds: ["2"] }),
+      ],
+    });
+    mocks.parseSubscription.mockReturnValueOnce(parseResult([node("A1"), node("New"), node("A2")]));
+    await actions.parseSingleSource("10");
+    expect(getState().nodes.map((item: ParsedNode) => item.name)).toEqual(["A1", "New", "A2", "B2", "B1"]);
+
+    actions.setSources([...getState().sources].reverse());
+    expect(getState().nodes.map((item: ParsedNode) => item.name)).toEqual(["B2", "B1", "A1", "New", "A2"]);
+  });
+
   it("removes nodes and references when a source is deleted", () => {
     const { actions, getState } = createHarness({
       sources: [

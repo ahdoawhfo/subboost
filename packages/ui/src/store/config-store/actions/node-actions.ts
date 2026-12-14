@@ -246,6 +246,7 @@ export function createNodeActions(
 
     moveNode: (nodeName: string, direction: "up" | "down") => {
       setAndGenerateConfig((state) => {
+        if (state.followSourceNodeOrder) return state;
         const from = state.nodes.findIndex((n) => n.name === nodeName);
         if (from < 0) return state;
         const to = direction === "up" ? from - 1 : from + 1;
@@ -259,6 +260,7 @@ export function createNodeActions(
 
     setNodeOrder: (nodeName: string, order: number, scopeNodeNames?: string[]) => {
       setAndGenerateConfig((state) => {
+        if (state.followSourceNodeOrder) return state;
         if (!Number.isFinite(order)) return state;
 
         if (Array.isArray(scopeNodeNames)) {

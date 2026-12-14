@@ -567,6 +567,7 @@ export function useEditingSubscriptionLoader({
           groupListeners: groupListenersFromCfg,
           appliedTemplateId: appliedTemplateIdFromCfg ?? state.appliedTemplateId,
           nodeNameFilter: nodeNameFilterFromCfg,
+          followSourceNodeOrder: cfg.followSourceNodeOrder === true,
           dnsYaml: typeof cfg.dnsYaml === "string" ? (cfg.dnsYaml as string) : state.dnsYaml,
           ruleProviderBaseUrl:
             typeof cfg.ruleProviderBaseUrl === "string" ? (cfg.ruleProviderBaseUrl as string) : state.ruleProviderBaseUrl,

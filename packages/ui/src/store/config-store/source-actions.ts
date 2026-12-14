@@ -5,6 +5,7 @@ import { buildScopedNodeIdentityKey } from "@subboost/core/node-identity";
 import {
   detachSourceNodesFromState,
   mergeParsedSourceNodes,
+  orderNodesBySources,
   prepareSourceParsedNodes,
 } from "@subboost/core/subscription/source-node-refresh";
 import {
@@ -117,7 +118,16 @@ export function createSourceActions(set: SetState, get: GetState, setAndGenerate
       const removed = new Set(Array.from(prevIds).filter((id) => !nextIds.has(id)));
 
       if (removed.size === 0) {
-        set({ sources });
+        const sourceOrderChanged = prev.length !== sources.length ||
+          prev.some((source, index) => source.id !== sources[index]?.id);
+        if (get().followSourceNodeOrder && sourceOrderChanged) {
+          setAndGenerateConfig((state) => ({
+            sources,
+            nodes: orderNodesBySources(state.nodes, sources.map((source) => source.id)),
+          }));
+        } else {
+          set({ sources });
+        }
         return;
       }
 
@@ -140,7 +150,9 @@ export function createSourceActions(set: SetState, get: GetState, setAndGenerate
 
         return {
           sources,
-          nodes: nextNodes,
+          nodes: state.followSourceNodeOrder
+            ? orderNodesBySources(nextNodes, sources.map((source) => source.id))
+            : nextNodes,
           listenerPorts: nextListenerPorts,
           dialerProxyGroups: nextDialerProxyGroups,
         };
@@ -320,7 +332,7 @@ export function createSourceActions(set: SetState, get: GetState, setAndGenerate
 
         if (discardStaleSingle(operation)) return;
 
-        // 刷新此订阅源解析出的节点：尽量保留用户顺序/手动改名，仅更新节点内容与来源归属。
+        // 刷新节点内容、来源与可选的源顺序，同时保留手动改名。
         setAndGenerateConfig((state) => {
           const merged = mergeParsedSourceNodes(state.nodes, parsedNodes, state.deletedNodeNames, {
             sourceId,
@@ -329,6 +341,7 @@ export function createSourceActions(set: SetState, get: GetState, setAndGenerate
             lastTag,
             lastNameTemplate,
             treatAsNewSource,
+            sourceOrder: state.followSourceNodeOrder ? state.sources.map((source) => source.id) : undefined,
             deletedNodes: state.deletedNodes,
           });
 

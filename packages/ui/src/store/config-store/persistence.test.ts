@@ -10,6 +10,12 @@ import {
 } from "./persistence";
 
 describe("config store persistence", () => {
+  it("persists source ordering while leaving older drafts in manual mode", () => {
+    const persisted = partializeConfigState({ ...initialState, followSourceNodeOrder: true });
+    expect(normalizePersistedConfigState(persisted).followSourceNodeOrder).toBe(true);
+    expect(normalizePersistedConfigState({}).followSourceNodeOrder).toBe(false);
+    expect(normalizePersistedConfigState({ followSourceNodeOrder: "true" }).followSourceNodeOrder).toBe(false);
+  });
   it("continues without storage when its getter fails or no browser exists", () => {
     const missing = createSafeConfigDraftStorage(() => null);
     const throwing = createSafeConfigDraftStorage(() => {

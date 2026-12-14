@@ -183,6 +183,7 @@ export interface ConfigState {
   parseErrors: string[];
   isLoading: boolean;
   nodeNameFilter: NodeNameFilterConfig;
+  followSourceNodeOrder: boolean;
 
   // 订阅源
   sources: SubscriptionSource[];
@@ -261,6 +262,7 @@ export interface ConfigActions {
   moveNode: (nodeName: string, direction: "up" | "down") => void;
   setNodeOrder: (nodeName: string, order: number, scopeNodeNames?: string[]) => void;
   setNodeNameFilter: (config: NodeNameFilterConfig) => void;
+  setFollowSourceNodeOrder: (enabled: boolean) => void;
 
   // 模板和配置
   setTemplate: (template: TemplateType) => void;
@@ -362,6 +364,7 @@ export const initialState: ConfigState = {
   deletedNodes: [],
   parseErrors: [],
   isLoading: false,
+  followSourceNodeOrder: false,
   nodeNameFilter: {
     enabled: DEFAULT_NODE_NAME_FILTER_CONFIG.enabled,
     excludeRegexes: [...DEFAULT_NODE_NAME_FILTER_CONFIG.excludeRegexes],

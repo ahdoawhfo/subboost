@@ -21,6 +21,8 @@ export type SourceRefreshDescriptor = {
   lastNameTemplate?: string;
   treatAsNewSource?: boolean;
   smartNodeMatchingEnabled?: boolean;
+  /** When supplied, follow each source's fresh node order and this source list. */
+  sourceOrder?: readonly string[];
   deletedNodes?: DeletedNodeDescriptor[];
 };
 
@@ -34,6 +36,43 @@ export type DeletedNodeDescriptor = {
   name?: unknown;
   node?: ParsedNode;
 };
+
+/** Shared nodes belong to their earliest source; nodes without a source follow last. */
+export function orderNodesBySources(
+  nodes: ParsedNode[],
+  sourceIds: readonly string[],
+  refreshedSource?: { id: string; nodes: ParsedNode[] }
+): ParsedNode[] {
+  const sourceIndex = new Map<string, number>();
+  for (const id of sourceIds) {
+    if (!sourceIndex.has(id)) sourceIndex.set(id, sourceIndex.size);
+  }
+  const identityKey = (node: ParsedNode) =>
+    buildScopedNodeIdentityKey(getNodeOriginName(node).trim() || node.name, node);
+  const freshIndex = new Map<string, number>();
+  for (const node of refreshedSource?.nodes ?? []) {
+    const key = identityKey(node);
+    if (!freshIndex.has(key)) freshIndex.set(key, freshIndex.size);
+  }
+
+  return nodes
+    .map((node, index) => {
+      const ownerIndex = getNodeSourceIds(node).reduce(
+        (earliest, id) => Math.min(earliest, sourceIndex.get(id) ?? sourceIndex.size),
+        sourceIndex.size
+      );
+      const followsFreshOrder = refreshedSource !== undefined &&
+        sourceIndex.get(refreshedSource.id) === ownerIndex;
+      return {
+        node,
+        index,
+        ownerIndex,
+        nodeIndex: followsFreshOrder ? freshIndex.get(identityKey(node)) ?? freshIndex.size : 0,
+      };
+    })
+    .sort((a, b) => a.ownerIndex - b.ownerIndex || a.nodeIndex - b.nodeIndex || a.index - b.index)
+    .map(({ node }) => node);
+}
 
 function normalizeOptionalString(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -504,5 +543,10 @@ export function mergeParsedSourceNodes(
     if (oldName && finalName !== oldName) renameMap.set(oldName, finalName);
   }
 
-  return { nodes: nextNodes, renameMap };
+  return {
+    nodes: descriptor.sourceOrder
+      ? orderNodesBySources(nextNodes, descriptor.sourceOrder, { id: sourceId, nodes: freshOrdered })
+      : nextNodes,
+    renameMap,
+  };
 }

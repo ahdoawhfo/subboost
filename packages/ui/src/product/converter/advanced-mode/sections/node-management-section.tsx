@@ -64,6 +64,8 @@ export function NodeManagementSection({
     sources,
     nodes,
     nodeNameFilter,
+    followSourceNodeOrder,
+    setFollowSourceNodeOrder,
     deletedNodeNames,
     deletedNodes,
     removeNode,
@@ -490,6 +492,22 @@ export function NodeManagementSection({
 
       {isExpanded && (
         <div className="mt-2 pl-6">
+          <div className="mb-2 space-y-1 pr-2">
+            <SwitchField
+              label="跟随订阅源顺序"
+              checked={followSourceNodeOrder === true}
+              onCheckedChange={setFollowSourceNodeOrder}
+              density="compact"
+            />
+            <p className="text-[11px] leading-5 text-fg-50">
+              开启后，刷新时按各导入源的原始节点顺序排列，并按导入源列表顺序合并。关闭后可手动排序。
+            </p>
+            {hasProxyProviders && (
+              <p className="text-[11px] leading-5 text-fg-50">
+                proxy-providers 模式的节点由客户端拉取，不参与此处排序。
+              </p>
+            )}
+          </div>
           <div className="flex flex-col gap-2 pb-2 pr-2 sm:flex-row sm:items-center">
             <div className="relative w-full sm:min-w-0 sm:flex-1">
               <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-fg-30" />
@@ -582,6 +600,7 @@ export function NodeManagementSection({
             orderDrafts={orderDrafts}
             setOrderDrafts={setOrderDrafts}
             nodeIndexByName={nodeIndexByName}
+            orderingDisabled={followSourceNodeOrder === true}
             setNodeOrder={setEffectiveNodeOrder}
             moveNode={moveEffectiveNode}
             isListenerPortVisible={isListenerPortVisible}

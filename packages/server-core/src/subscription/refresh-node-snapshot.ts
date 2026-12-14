@@ -124,6 +124,9 @@ export async function refreshNodeSnapshot(
   const deletedNodeNames = getDeletedNodeNames(options.config);
   const deletedNodes = getDeletedNodes(options.config);
   const smartNodeMatchingEnabled = resolveSmartNodeMatchingEnabled(options.config);
+  const sourceOrder = options.config.followSourceNodeOrder === true
+    ? savedSources.map((source) => source.id)
+    : undefined;
 
   let currentNodes = options.storedNodes
     .map(stripImportedNodeControlFields)
@@ -279,6 +282,7 @@ export async function refreshNodeSnapshot(
             source.lastParsedContent.trim() !== source.content.trim()
         ),
         smartNodeMatchingEnabled,
+        sourceOrder,
         deletedNodes,
       });
 
@@ -314,6 +318,7 @@ export async function refreshNodeSnapshot(
         lastNameTemplate: source.lastParsedNameTemplate,
         treatAsNewSource: false,
         smartNodeMatchingEnabled,
+        sourceOrder,
         deletedNodes,
       });
 

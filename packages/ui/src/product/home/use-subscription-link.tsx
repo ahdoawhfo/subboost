@@ -342,6 +342,7 @@ export function useSubscriptionLink({
             appliedTemplateId,
             smartNodeMatchingEnabled,
             nodeNameFilter,
+            followSourceNodeOrder: useConfigStore.getState().followSourceNodeOrder === true,
             // 用于“我的订阅 → 编辑”恢复输入源（保留 YAML/节点链接/多个 URL 的顺序）
             sources: storeSources
             .filter((s) => typeof s?.content === "string" && s.content.trim() && !(s.formNodeSource && s.content === EMPTY_FORM_NODE_SOURCE))

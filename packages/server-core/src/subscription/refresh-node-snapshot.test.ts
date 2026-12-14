@@ -6,6 +6,8 @@ import { importSubscriptionFromUrl } from "./source-import";
 import type { ParsedNode } from "@subboost/core/types/node";
 import { SOURCE_IDS_KEY } from "@subboost/core/subscription/node-source-state";
 import * as parser from "@subboost/core/parser";
+import { generateClashYaml } from "@subboost/core/generator";
+import * as yaml from "js-yaml";
 
 const node: ParsedNode = {
   name: "node-a",
@@ -18,6 +20,56 @@ const node: ParsedNode = {
 describe("refreshNodeSnapshot", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("exports refreshed URL and YAML sources in source order, including the default group", async () => {
+    const makeNode = (name: string, sourceId?: string): ParsedNode => ({
+      ...node, name, server: `${name}.example.com`,
+      ...(sourceId ? { _originName: name, _sourceIds: [sourceId] } : {}),
+    } as ParsedNode);
+    const result = await refreshNodeSnapshot({
+      config: {
+        followSourceNodeOrder: true,
+        sources: [
+          { id: "10", type: "url", content: "https://first.example.com/sub" },
+          { id: "2", type: "yaml", content: yaml.dump({ proxies: [makeNode("B1"), makeNode("B3"), makeNode("B2")] }) },
+        ],
+      },
+      urls: [],
+      storedNodes: [makeNode("B2", "2"), makeNode("A2", "10"), makeNode("B1", "2"), makeNode("A1", "10")],
+      fetchUrlNodes: vi.fn(async () => ({ ok: true, nodes: [makeNode("A1"), makeNode("A3"), makeNode("A2")] })),
+    });
+    const expected = ["A1", "A3", "A2", "B1", "B3", "B2"];
+    expect(result.nodes.map((item) => item.name)).toEqual(expected);
+    const exported = yaml.load(generateClashYaml({ nodes: result.nodes, template: "minimal" })) as {
+      proxies: Array<{ name: string }>;
+      "proxy-groups": Array<{ name: string; proxies?: string[] }>;
+    };
+    expect(exported.proxies.map((item) => item.name)).toEqual(expected);
+    expect(exported["proxy-groups"].find((group) => group.name === "🚀 节点选择")?.proxies?.filter((name) => expected.includes(name))).toEqual(expected);
+  });
+
+  it("keeps cached order for failed sources while following successful sources", async () => {
+    const makeNode = (name: string, sourceId?: string): ParsedNode => ({
+      ...node, name, server: `${name}.example.com`,
+      ...(sourceId ? { _originName: name, _sourceIds: [sourceId] } : {}),
+    } as ParsedNode);
+    const result = await refreshNodeSnapshot({
+      config: {
+        followSourceNodeOrder: true,
+        sources: [
+          { id: "a", type: "url", content: "https://broken.example.com/sub" },
+          { id: "b", type: "url", content: "https://working.example.com/sub" },
+        ],
+      },
+      urls: [],
+      storedNodes: [makeNode("B2", "b"), makeNode("A2", "a"), makeNode("A1", "a"), makeNode("B1", "b")],
+      fetchUrlNodes: vi.fn(async (source) => source.id === "a"
+        ? { ok: false, nodes: [], error: "offline" }
+        : { ok: true, nodes: [makeNode("B1"), makeNode("B2")] }),
+    });
+    expect(result.nodes.map((item) => item.name)).toEqual(["A2", "A1", "B1", "B2"]);
+    expect(result.failedSourceCount).toBe(1);
   });
 
   it("uses shared saved-source normalization for fallback URLs", async () => {
