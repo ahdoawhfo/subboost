@@ -102,6 +102,7 @@ const UDP_SUPPORTED_TYPES = new Set<KnownNodeType>([
   "trojan",
   "anytls",
   "hysteria2",
+  "mieru",
   "tuic",
   "socks5",
 ]);
